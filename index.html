@@ -3,235 +3,432 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Monitoring Produksi Printing</title>
+  <title>Dashboard Monitoring Produksi Order Khusus</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    body { font-family: 'Inter', sans-serif; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .header-grid-bg {
+      background-color: #0f172a;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        radial-gradient(circle at 85% 20%, rgba(14, 165, 233, 0.28), transparent 45%),
+        radial-gradient(circle at 15% 80%, rgba(37, 99, 235, 0.25), transparent 50%);
+      background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen">
+<body class="bg-slate-100 text-slate-800 min-h-screen">
 
-  <!-- Navbar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Header Banner (Midnight Slate & Electric Blue) -->
+    <header class="header-grid-bg rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center font-extrabold text-lg tracking-tight shadow-md ring-2 ring-white/20 shrink-0">
           PR
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Monitoring Produksi Printing</h1>
-          <p id="headerSubtitle" class="text-xs text-slate-500">Sumber: Data Sumber Produksi Printing (Satuan: KD)</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight">Monitoring Produksi Order Khusus</h1>
+            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-sky-500/20 text-sky-200 border border-sky-400/30 rounded-full">
+              Live Sync
+            </span>
+          </div>
+          <p id="headerSourceLabel" class="text-xs text-slate-300 mt-0.5">Sumber: Data Sumber Produksi Printing &amp; Non-Printing</p>
         </div>
       </div>
-      <div class="flex items-center gap-3">
-        <!-- Toggle Satuan KD / PCS -->
-        <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-medium">
-          <button id="btnUnitKD" onclick="setUnit('KD')" class="px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm transition cursor-pointer">
-            KD
-          </button>
-          <button id="btnUnitPCS" onclick="setUnit('PCS')" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
-            PCS
-          </button>
-        </div>
-        <span id="lastUpdated" class="hidden sm:inline-block text-xs text-slate-500">Memuat data...</span>
-        <button onclick="fetchData()" class="px-3 py-1.5 text-xs font-medium bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition cursor-pointer">
-          Refresh Data
+
+      <div class="flex items-center gap-3 self-end sm:self-center">
+        <button onclick="fetchData()" class="px-4 py-2 text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-2">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Sinkron Data
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- Status Loading / Error -->
-    <div id="statusBanner" class="bg-indigo-50 border border-indigo-200 text-indigo-800 px-4 py-3 rounded-xl text-sm flex items-center justify-between">
-      <span id="statusText">Sedang mengambil data dari Google Spreadsheet...</span>
-      <div id="loadingSpinner" class="w-4 h-4 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-    </div>
-
-    <!-- Filter Bar -->
-    <section class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-end">
-      <div class="w-full sm:flex-1">
-        <label class="block text-xs font-medium text-slate-600 mb-1">Cari Order / Motif / Warna / Brand</label>
-        <input id="searchInput" type="text" placeholder="Ketik kata kunci pencarian..." 
-               class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    <!-- Status Bar -->
+    <div id="statusBar" class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+          <span id="statusText">Menghubungkan ke database...</span>
+        </span>
+        <span id="metaRowInfo" class="text-slate-500 font-medium"></span>
       </div>
-      <div class="w-full sm:w-56">
-        <label class="block text-xs font-medium text-slate-600 mb-1">Filter Nama Order</label>
-        <select id="orderFilter" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
-          <option value="">Semua Order</option>
-        </select>
-      </div>
-      <button onclick="resetFilters()" class="w-full sm:w-auto px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition cursor-pointer">
-        Reset
-      </button>
-    </section>
+      <span id="lastUpdated" class="text-slate-400">Memuat data...</span>
+    </div>
 
     <!-- KPI Cards -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Order</p>
-        <p id="kpiOrder" class="mt-2 text-2xl font-bold text-slate-900">0 <span class="text-xs font-normal text-slate-500">KD</span></p>
-        <p id="kpiRowCount" class="mt-1 text-xs text-slate-400">0 baris data</p>
+    <section id="dashboardKpiSection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-slate-700 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY Total Order</p>
+        <p id="kpiOrder" class="mt-2 text-xl font-extrabold text-slate-900 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
+        <p id="kpiRowCount" class="mt-1 text-xs text-slate-400">Printing + Non-Printing</p>
       </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Hasil Printing</p>
-        <p id="kpiPrinting" class="mt-2 text-2xl font-bold text-indigo-600">0 <span class="text-xs font-normal text-slate-500">KD</span></p>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-blue-600 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY Hasil Printing</p>
+        <p id="kpiPrinting" class="mt-2 text-xl font-extrabold text-blue-700 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
         <p id="kpiPctPrinting" class="mt-1 text-xs text-slate-500">0% dari Order</p>
       </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">TF ke FNS</p>
-        <p id="kpiFns" class="mt-2 text-2xl font-bold text-blue-600">0 <span class="text-xs font-normal text-slate-500">KD</span></p>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-sky-500 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY PENGIRIMAN KE FNS</p>
+        <p id="kpiFns" class="mt-2 text-xl font-extrabold text-sky-600 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
         <p id="kpiPctFns" class="mt-1 text-xs text-slate-500">0% dari Order</p>
       </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">TF ke QA</p>
-        <p id="kpiQa" class="mt-2 text-2xl font-bold text-amber-600">0 <span class="text-xs font-normal text-slate-500">KD</span></p>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY PENGIRIMAN KE QA-PGG</p>
+        <p id="kpiQa" class="mt-2 text-xl font-extrabold text-amber-600 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
         <p id="kpiPctQa" class="mt-1 text-xs text-slate-500">0% dari Order</p>
       </div>
-      <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Kirim MKT</p>
-        <p id="kpiMkt" class="mt-2 text-2xl font-bold text-emerald-600">0 <span class="text-xs font-normal text-slate-500">KD</span></p>
-        <p id="kpiPctMkt" class="mt-1 text-xs text-emerald-600 font-medium">0% tercapai</p>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY PENGIRIMAN KE QA-GAS</p>
+        <p id="kpiGas" class="mt-2 text-xl font-extrabold text-violet-600 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
+        <p id="kpiPctGas" class="mt-1 text-xs text-slate-500">0% dari Order</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY PENGIRIMAN KE MKT</p>
+        <p id="kpiMkt" class="mt-2 text-xl font-extrabold text-emerald-600 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
+        <p id="kpiPctMkt" class="mt-1 text-xs text-emerald-600 font-semibold">0% tercapai</p>
+      </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-teal-600 shadow-sm">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">QTY PENGIRIMAN QA-GAS &amp; MKT</p>
+        <p id="kpiGasMkt" class="mt-2 text-xl font-extrabold text-teal-700 tabular-nums">0 <span class="text-xs font-medium text-slate-400">KD</span></p>
+        <p id="kpiPctGasMkt" class="mt-1 text-xs text-teal-600 font-semibold">0% dari Order</p>
       </div>
     </section>
 
-    <!-- Charts Section -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-bold text-slate-800">Perbandingan Volume Produksi per Tahap (Top 8 Order)</h2>
-          <span id="chartUnitLabel" class="text-xs text-slate-400">Satuan: Kodi (KD)</span>
+    <!-- Navigation & Unit Control Bar -->
+    <section class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm relative z-20">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Menu Dropdown -->
+        <div class="relative">
+          <button id="menuToggleBtn" onclick="toggleNavMenu()" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition cursor-pointer shadow-sm">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+            <span id="activeMenuLabel">Dashboard Utama</span>
+            <svg class="w-4 h-4 text-slate-400 transition-transform" id="menuChevron" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <!-- Dropdown Items -->
+          <div id="navDropdown" class="hidden absolute left-0 mt-2 w-64 bg-white rounded-2xl border border-slate-200 shadow-xl p-2 space-y-1 z-30">
+            <button onclick="switchView('dashboard')" id="navBtnDashboard" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white transition cursor-pointer text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+              </svg>
+              <span>Dashboard Utama</span>
+            </button>
+            <button onclick="switchView('order')" id="navBtnOrder" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer text-left">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+              </svg>
+              <span>Monitoring per Nama Order</span>
+            </button>
+          </div>
         </div>
-        <div class="h-72 relative">
-          <canvas id="stageChart"></canvas>
+
+        <!-- Satuan Dropdown -->
+        <div class="flex items-center gap-2">
+          <label for="unitSelect" class="text-xs font-medium text-slate-500">Satuan:</label>
+          <select id="unitSelect" onchange="changeUnit(this.value)" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="KD">Kodi (1 kodi = 20 pcs)</option>
+            <option value="PCS">PCS</option>
+          </select>
+        </div>
+
+        <!-- Sumber Data (Sheet) Dropdown (Hanya mengubah tabel di bawah) -->
+        <div class="flex items-center gap-2">
+          <label for="sheetSelect" class="text-xs font-medium text-slate-500">Sheet:</label>
+          <select id="sheetSelect" onchange="changeSheet(this.value)" class="px-3 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <option value="Data Sumber Produksi Printing">Printing</option>
+            <option value="Data Sumber Produksi Non-Printing">Non-Printing</option>
+          </select>
         </div>
       </div>
-      <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-bold text-slate-800">Ringkasan Alur Proses</h2>
-          <span class="text-xs text-slate-400">Total Akumulasi</span>
-        </div>
-        <div class="h-72 relative">
-          <canvas id="funnelChart"></canvas>
-        </div>
-      </div>
+
+      <span id="unitHint" class="text-[11px] font-medium text-slate-400 hidden sm:inline">
+        Sumber kolom: Mode KD
+      </span>
     </section>
 
-    <!-- Data Table -->
-    <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-800">Detail Order per Motif</h2>
-        <span id="tableInfo" class="text-xs text-slate-500">Menampilkan 0 data</span>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left">
-          <thead class="text-xs text-slate-600 uppercase bg-slate-50 border-b border-slate-200">
-            <tr>
-              <th class="px-4 py-3 font-semibold">Nama Order</th>
-              <th class="px-4 py-3 font-semibold">Brand</th>
-              <th class="px-4 py-3 font-semibold">Motif</th>
-              <th class="px-4 py-3 font-semibold">Warna</th>
-              <th id="thOrderUnit" class="px-4 py-3 font-semibold text-right">Order (KD)</th>
-              <th class="px-4 py-3 font-semibold text-right">Printing</th>
-              <th class="px-4 py-3 font-semibold text-right">TF FNS</th>
-              <th class="px-4 py-3 font-semibold text-right">TF QA</th>
-              <th class="px-4 py-3 font-semibold text-right">Kirim MKT</th>
-              <th class="px-4 py-3 font-semibold text-center">% MKT</th>
-            </tr>
-          </thead>
-          <tbody id="tableBody" class="divide-y divide-slate-100">
-            <tr>
-              <td colspan="10" class="px-4 py-8 text-center text-slate-400">Belum ada data untuk ditampilkan.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <!-- =================================================================== -->
+    <!-- VIEW 1: DASHBOARD UTAMA                                             -->
+    <!-- =================================================================== -->
+    <div id="viewDashboard" class="space-y-5">
 
-  </main>
+      <!-- Charts Section -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-800">Perbandingan Volume Produksi per Tahap (Top 8 Order)</h2>
+            <span id="stageChartUnit" class="text-xs text-slate-400">Satuan: KD</span>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="stageChart"></canvas>
+          </div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-800">Ringkasan Alur Proses</h2>
+            <span class="text-xs text-slate-400">Total Akumulasi</span>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="funnelChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Data Table -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Ringkasan Detail Order per Motif</h2>
+          <span id="tableInfo" class="text-xs text-slate-500">Menampilkan 0 data</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-[11px] text-slate-600 uppercase bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Nama Order</th>
+                <th class="px-4 py-3 font-semibold">Brand</th>
+                <th class="px-4 py-3 font-semibold">Motif</th>
+                <th class="px-4 py-3 font-semibold">Warna</th>
+                <th id="thOrder" class="px-4 py-3 font-semibold text-right">Order (KD)</th>
+                <th class="px-4 py-3 font-semibold text-right">Printing</th>
+                <th class="px-4 py-3 font-semibold text-right">TF FNS</th>
+                <th class="px-4 py-3 font-semibold text-right">TF QA</th>
+                <th class="px-4 py-3 font-semibold text-right">Kirim GAS</th>
+                <th class="px-4 py-3 font-semibold text-right">Kirim MKT</th>
+                <th class="px-4 py-3 font-semibold text-right">QA-GAS &amp; MKT</th>
+                <th class="px-4 py-3 font-semibold text-center">% MKT</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="12" class="px-4 py-8 text-center text-slate-400">Belum ada data untuk ditampilkan.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 2: MONITORING PER NAMA ORDER                                   -->
+    <!-- =================================================================== -->
+    <div id="viewOrder" class="hidden space-y-5">
+
+      <!-- Selector Panel -->
+      <section class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3 items-end">
+        <div class="w-full sm:w-80">
+          <label for="orderSelectMonitor" class="block text-xs font-semibold text-slate-600 mb-1">Pilih Nama Order</label>
+          <select id="orderSelectMonitor" onchange="renderOrderMonitor()" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">-- Pilih Nama Order --</option>
+          </select>
+        </div>
+        <div class="w-full sm:flex-1">
+          <label for="motifSearchInput" class="block text-xs font-semibold text-slate-600 mb-1">Cari Motif / Warna / Brand</label>
+          <input id="motifSearchInput" oninput="renderOrderMonitor()" type="text" placeholder="Ketik motif, warna, atau brand..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <button onclick="resetOrderMonitor()" class="w-full sm:w-auto px-4 py-2.5 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer">
+          Reset
+        </button>
+      </section>
+
+      <!-- Selected Order KPI Summary -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-slate-700 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Order Terpilih</p>
+          <p id="oKpiOrder" class="mt-2 text-xl font-extrabold text-slate-900 tabular-nums">0</p>
+          <p id="oKpiRows" class="mt-1 text-xs text-slate-400">0 baris motif</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-blue-600 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Hasil Printing</p>
+          <p id="oKpiPrinting" class="mt-2 text-xl font-extrabold text-blue-700 tabular-nums">0</p>
+          <p id="oPctPrinting" class="mt-1 text-xs text-slate-500">0% dari Order</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-sky-500 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">TF ke FNS</p>
+          <p id="oKpiFns" class="mt-2 text-xl font-extrabold text-sky-600 tabular-nums">0</p>
+          <p id="oPctFns" class="mt-1 text-xs text-slate-500">0% dari Order</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">TF ke QA</p>
+          <p id="oKpiQa" class="mt-2 text-xl font-extrabold text-amber-600 tabular-nums">0</p>
+          <p id="oPctQa" class="mt-1 text-xs text-slate-500">0% dari Order</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-violet-500 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Kirim GAS</p>
+          <p id="oKpiGas" class="mt-2 text-xl font-extrabold text-violet-600 tabular-nums">0</p>
+          <p id="oPctGas" class="mt-1 text-xs text-slate-500">0% dari Order</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Kirim MKT</p>
+          <p id="oKpiMkt" class="mt-2 text-xl font-extrabold text-emerald-600 tabular-nums">0</p>
+          <p id="oPctMkt" class="mt-1 text-xs text-emerald-600 font-semibold">0% tercapai</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-teal-600 shadow-sm">
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">QA-GAS &amp; MKT</p>
+          <p id="oKpiGasMkt" class="mt-2 text-xl font-extrabold text-teal-700 tabular-nums">0</p>
+          <p id="oPctGasMkt" class="mt-1 text-xs text-teal-600 font-semibold">0% dari Order</p>
+        </div>
+      </section>
+
+      <!-- Detail Table for Selected Order -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 id="orderMonitorTitle" class="text-sm font-bold text-slate-800">Detail Motif &amp; Warna</h2>
+          <span id="orderTableInfo" class="text-xs text-slate-500">Menampilkan 0 baris</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-[11px] text-slate-600 uppercase bg-slate-50 border-b border-slate-200">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Nama Order</th>
+                <th class="px-4 py-3 font-semibold">Brand</th>
+                <th class="px-4 py-3 font-semibold">Motif</th>
+                <th class="px-4 py-3 font-semibold">Warna</th>
+                <th id="thOrderMonitor" class="px-4 py-3 font-semibold text-right">Order (KD)</th>
+                <th class="px-4 py-3 font-semibold text-right">Printing</th>
+                <th class="px-4 py-3 font-semibold text-right">TF FNS</th>
+                <th class="px-4 py-3 font-semibold text-right">TF QA</th>
+                <th class="px-4 py-3 font-semibold text-right">Kirim GAS</th>
+                <th class="px-4 py-3 font-semibold text-right">Kirim MKT</th>
+                <th class="px-4 py-3 font-semibold text-right">QA-GAS &amp; MKT</th>
+                <th class="px-4 py-3 font-semibold text-center">% MKT</th>
+              </tr>
+            </thead>
+            <tbody id="orderTableBody" class="divide-y divide-slate-100">
+              <tr>
+                <td colspan="12" class="px-4 py-8 text-center text-slate-400">Pilih Nama Order di atas untuk melihat detail.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+
+  </div>
 
   <script>
     // =========================================================================
     // 1. KONFIGURASI UTAMA
-    // Ganti URL di bawah ini dengan Web App URL dari Deploy Google Apps Script
     // =========================================================================
-    const API_URL = "https://script.google.com/macros/s/AKfycbxATAZUFI5PXThQiB0w_rJacVGHQX-DljYQULmjU1ijx_I-p_iZYxkDHNB-dOpOzH1c/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxZ5AoSEpkh2iHfEL7D9p3LgqwZvgO9Vg9h8ApqNd4b7HnSJGZNu88pu8yiJGl3e5EU/exec";
+    let currentSheet = "Data Sumber Produksi Printing";
 
-    // Kata kunci untuk mencocokkan nama kolom header di sheet "Data Sumber Produksi Printing"
-    // Sesuaikan jika nama header di sheet Anda berbeda
-    const COL_KEYWORDS = {
+    function colLetterToIndex(letter) {
+      let col = 0;
+      const upper = letter.toUpperCase().trim();
+      for (let i = 0; i < upper.length; i++) {
+        col = col * 26 + (upper.charCodeAt(i) - 64);
+      }
+      return col - 1;
+    }
+
+    // Pemetaan indeks kolom tetap untuk Sheet Printing
+    const FIXED_COL = {
+      motif: colLetterToIndex("K"),
+      orderKD: colLetterToIndex("Q"),
+      orderPCS: colLetterToIndex("S"),
+      printingPCS: colLetterToIndex("AH"),
+      printingKD: colLetterToIndex("AI"),
+      fnsPCS: colLetterToIndex("DF"),
+      fnsKD: colLetterToIndex("DG"),
+      qaPCS: colLetterToIndex("DV"),
+      qaKD: colLetterToIndex("DW"),
+      gasPCS: colLetterToIndex("FK"),
+      gasKD: colLetterToIndex("FL"),
+      mktPCS: colLetterToIndex("GB"),
+      mktKD: colLetterToIndex("GC")
+    };
+
+    // Pemetaan indeks kolom tetap untuk Sheet Non-Printing
+    const FIXED_COL_NON_PRINTING = {
+      motif: colLetterToIndex("D"),
+      orderKD: colLetterToIndex("J"),
+      orderPCS: colLetterToIndex("K"),
+      fnsPCS: colLetterToIndex("CG"),
+      fnsKD: colLetterToIndex("CH"),
+      qaPCS: colLetterToIndex("MP"),
+      qaKD: colLetterToIndex("MQ"),
+      gasKD: colLetterToIndex("ON"),
+      // Kolom OM kosong, sehingga PCS dihitung dari konversi ON * 20
+      mktPCS: colLetterToIndex("PB"),
+      mktKD: colLetterToIndex("PC")
+    };
+
+    const TEXT_COL_KEYWORDS = {
       orderName: ["nama order", "order"],
       brand: ["brand"],
+      wom: ["wom"],
       motif: ["motif"],
-      warna: ["warna", "wrn"],
-      qtyOrder: ["qty order", "total order", "jml order"],
-      printing: ["total printing", "hasil printing", "printing"],
-      fns: ["tf ke fns", "tf fns", "fns"],
-      qa: ["tf ke qa", "tf qa", "qa pgg"],
-      mkt: ["tf ke mkt", "kirim mkt", "mkt"]
+      warna: ["warna", "wrn"]
     };
 
     let rawRecords = [];
-    let currentUnit = "KD"; // "KD" atau "PCS" (1 KD = 20 PCS)
+    let printingRecords = [];
+    let nonPrintingRecords = [];
+    let printingOrderTotal = { KD: 0, PCS: 0 };
+    let nonPrintingOrderTotal = { KD: 0, PCS: 0 };
+    let currentUnit = "KD"; // "KD" atau "PCS"
     let stageChartInstance = null;
     let funnelChartInstance = null;
 
-    function getUnitMultiplier() {
-      return currentUnit === "PCS" ? 20 : 1;
-    }
-
-    function setUnit(unit) {
-      if (currentUnit === unit) return;
-      currentUnit = unit;
-
-      // Update tampilan tombol aktif
-      const btnKD = document.getElementById("btnUnitKD");
-      const btnPCS = document.getElementById("btnUnitPCS");
-      const activeClass = "px-2.5 py-1 rounded-md bg-white text-indigo-600 shadow-sm transition cursor-pointer";
-      const inactiveClass = "px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer";
-
-      btnKD.className = unit === "KD" ? activeClass : inactiveClass;
-      btnPCS.className = unit === "PCS" ? activeClass : inactiveClass;
-
-      // Update label satuan pada header, grafik, dan tabel
-      document.getElementById("headerSubtitle").textContent = `Sumber: Data Sumber Produksi Printing (Satuan: ${unit})`;
-      document.getElementById("chartUnitLabel").textContent = unit === "KD" ? "Satuan: Kodi (KD)" : "Satuan: Pieces (PCS)";
-      document.getElementById("thOrderUnit").textContent = `Order (${unit})`;
-
-      // Render ulang data dengan satuan baru
-      applyFilters();
-    }
-
-    // Helper: Mengubah string angka format Indonesia/Umum ke float
     function parseNumber(val) {
       if (val === null || val === undefined || val === "") return 0;
       if (typeof val === "number") return val;
-      // Bersihkan spasi, huruf KD, dan tangani koma/titik ribuan
-      let cleaned = String(val).replace(/[^\d.,-]/g, "");
-      if (cleaned.includes(",") && cleaned.includes(".")) {
+
+      let cleaned = String(val).replace(/[^\d.,-]/g, "").trim();
+      if (!cleaned) return 0;
+
+      const hasComma = cleaned.includes(",");
+      const hasDot = cleaned.includes(".");
+
+      if (hasComma && hasDot) {
         if (cleaned.lastIndexOf(",") > cleaned.lastIndexOf(".")) {
           cleaned = cleaned.replace(/\./g, "").replace(",", ".");
         } else {
           cleaned = cleaned.replace(/,/g, "");
         }
-      } else if (cleaned.includes(",")) {
-        cleaned = cleaned.replace(",", ".");
+      } else if (hasComma) {
+        const parts = cleaned.split(",");
+        if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+          cleaned = cleaned.replace(/,/g, "");
+        } else {
+          cleaned = cleaned.replace(",", ".");
+        }
+      } else if (hasDot) {
+        const parts = cleaned.split(".");
+        if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) {
+          cleaned = cleaned.replace(/\./g, "");
+        }
       }
+
       const num = parseFloat(cleaned);
       return isNaN(num) ? 0 : num;
     }
 
-    function formatKD(num) {
-      const converted = num * getUnitMultiplier();
-      return new Intl.NumberFormat("id-ID", { maximumFractionDigits: currentUnit === "PCS" ? 0 : 2 }).format(converted);
+    function formatNum(num) {
+      const decimals = currentUnit === "PCS" ? 0 : 2;
+      return new Intl.NumberFormat("id-ID", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: decimals
+      }).format(num);
     }
 
-    // Helper: Mencari indeks kolom berdasarkan array kata kunci
     function findColumnIndex(headers, keywords) {
       const lowerHeaders = headers.map(h => String(h || "").toLowerCase().trim());
       for (const kw of keywords) {
@@ -241,155 +438,294 @@
       return -1;
     }
 
-    // 2. Mengambil Data dari Google Apps Script
-    async function fetchData() {
-      const banner = document.getElementById("statusBanner");
-      const statusText = document.getElementById("statusText");
-      const spinner = document.getElementById("loadingSpinner");
+    function getVal(record, field) {
+      return currentUnit === "PCS" ? record[field + "PCS"] : record[field + "KD"];
+    }
 
-      banner.className = "bg-indigo-50 border border-indigo-200 text-indigo-800 px-4 py-3 rounded-xl text-sm flex items-center justify-between";
-      statusText.textContent = "Sedang mengambil data dari Google Spreadsheet...";
-      spinner.classList.remove("hidden");
+    // =========================================================================
+    // 2. NAVIGASI MENU & PENGUBAH SATUAN / SHEET
+    // =========================================================================
+    function toggleNavMenu() {
+      const dropdown = document.getElementById("navDropdown");
+      const chevron = document.getElementById("menuChevron");
+      const isHidden = dropdown.classList.contains("hidden");
+      dropdown.classList.toggle("hidden", !isHidden);
+      chevron.classList.toggle("rotate-180", isHidden);
+    }
 
-      if (API_URL.includes("GANTI_DENGAN_WEB_APP_URL")) {
-        banner.className = "bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 rounded-xl text-sm flex items-center justify-between";
-        statusText.textContent = "API_URL belum diisi! Silakan ganti variabel API_URL di dalam file index.html dengan URL Web App Apps Script Anda.";
-        spinner.classList.add("hidden");
-        return;
+    document.addEventListener("click", function (e) {
+      const btn = document.getElementById("menuToggleBtn");
+      const dropdown = document.getElementById("navDropdown");
+      if (btn && dropdown && !btn.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.classList.add("hidden");
+        document.getElementById("menuChevron").classList.remove("rotate-180");
       }
+    });
+
+    function switchView(view) {
+      const viewDash = document.getElementById("viewDashboard");
+      const viewOrder = document.getElementById("viewOrder");
+      const btnDash = document.getElementById("navBtnDashboard");
+      const btnOrder = document.getElementById("navBtnOrder");
+      const label = document.getElementById("activeMenuLabel");
+
+      if (view === "order") {
+        viewDash.classList.add("hidden");
+        viewOrder.classList.remove("hidden");
+        label.textContent = "Monitoring per Nama Order";
+        btnOrder.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white transition cursor-pointer text-left";
+        btnDash.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer text-left";
+        renderOrderMonitor();
+      } else {
+        viewOrder.classList.add("hidden");
+        viewDash.classList.remove("hidden");
+        label.textContent = "Dashboard Utama";
+        btnDash.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 text-white transition cursor-pointer text-left";
+        btnOrder.className = "w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-slate-100 transition cursor-pointer text-left";
+      }
+
+      document.getElementById("navDropdown").classList.add("hidden");
+      document.getElementById("menuChevron").classList.remove("rotate-180");
+    }
+
+    function changeUnit(unit) {
+      currentUnit = unit;
+      document.getElementById("unitHint").textContent = `Sumber kolom: Mode ${unit}`;
+      document.getElementById("stageChartUnit").textContent = `Satuan: ${unit}`;
+      document.getElementById("thOrder").textContent = `Order (${unit})`;
+      document.getElementById("thOrderMonitor").textContent = `Order (${unit})`;
+      renderDashboard();
+      renderOrderMonitor();
+    }
+
+    function changeSheet(sheetName) {
+      currentSheet = sheetName;
+      rawRecords = sheetName === "Data Sumber Produksi Non-Printing"
+        ? nonPrintingRecords
+        : printingRecords;
+      populateOrderMonitorDropdown();
+      renderTableRows(rawRecords, "tableBody", "tableInfo", 100);
+      renderOrderMonitor();
+    }
+
+    // =========================================================================
+    // 3. FETCH DATA DARI GOOGLE APPS SCRIPT
+    // =========================================================================
+    function mapSheetRows(json, isNonPrinting) {
+      const headers = json.headers || [];
+      const rows = json.rows || [];
+
+      const idxText = {
+        orderName: findColumnIndex(headers, TEXT_COL_KEYWORDS.orderName),
+        brand: findColumnIndex(headers, TEXT_COL_KEYWORDS.brand),
+        wom: findColumnIndex(headers, TEXT_COL_KEYWORDS.wom),
+        motif: findColumnIndex(headers, TEXT_COL_KEYWORDS.motif),
+        warna: findColumnIndex(headers, TEXT_COL_KEYWORDS.warna)
+      };
+
+      return rows.map(r => {
+        const npGasKD = parseNumber(r[FIXED_COL_NON_PRINTING.gasKD]);
+        return {
+          orderName: idxText.orderName >= 0 ? String(r[idxText.orderName] || "").trim() : "-",
+          brand: idxText.brand >= 0 ? String(r[idxText.brand] || "").trim() : "-",
+          wom: idxText.wom >= 0 ? String(r[idxText.wom] || "").trim() : "-",
+          motif: idxText.motif >= 0 ? String(r[idxText.motif] || "").trim() : "-",
+          warna: idxText.warna >= 0 ? String(r[idxText.warna] || "").trim() : "-",
+          orderKD: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.orderKD])
+            : parseNumber(r[FIXED_COL.orderKD]),
+          orderPCS: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.orderPCS])
+            : parseNumber(r[FIXED_COL.orderPCS]),
+          printingKD: isNonPrinting ? 0 : parseNumber(r[FIXED_COL.printingKD]),
+          printingPCS: isNonPrinting ? 0 : parseNumber(r[FIXED_COL.printingPCS]),
+          fnsKD: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.fnsKD])
+            : parseNumber(r[FIXED_COL.fnsKD]),
+          fnsPCS: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.fnsPCS])
+            : parseNumber(r[FIXED_COL.fnsPCS]),
+          qaKD: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.qaKD])
+            : parseNumber(r[FIXED_COL.qaKD]),
+          qaPCS: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.qaPCS])
+            : parseNumber(r[FIXED_COL.qaPCS]),
+          gasKD: isNonPrinting ? npGasKD : parseNumber(r[FIXED_COL.gasKD]),
+          gasPCS: isNonPrinting ? npGasKD * 20 : parseNumber(r[FIXED_COL.gasPCS]),
+          mktKD: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.mktKD])
+            : parseNumber(r[FIXED_COL.mktKD]),
+          mktPCS: isNonPrinting
+            ? parseNumber(r[FIXED_COL_NON_PRINTING.mktPCS])
+            : parseNumber(r[FIXED_COL.mktPCS])
+        };
+      }).filter(item => item.orderName !== "" && item.orderName !== "-");
+    }
+
+    async function fetchData() {
+      const badge = document.getElementById("statusBadge");
+      const dot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+
+      badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium";
+      dot.className = "w-2 h-2 rounded-full bg-blue-500 animate-pulse";
+      statusText.textContent = "Sedang mengambil data Printing & Non-Printing...";
 
       try {
-        const response = await fetch(API_URL);
-        if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-        const json = await response.json();
+        const printingUrl = `${API_URL}?sheet=${encodeURIComponent("Data Sumber Produksi Printing")}`;
+        const nonPrintingUrl = `${API_URL}?sheet=${encodeURIComponent("Data Sumber Produksi Non-Printing")}`;
 
-        const headers = json.headers || [];
-        const rows = json.rows || [];
+        const [resPrint, resNonPrint] = await Promise.all([
+          fetch(printingUrl),
+          fetch(nonPrintingUrl)
+        ]);
 
-        const idx = {
-          orderName: findColumnIndex(headers, COL_KEYWORDS.orderName),
-          brand: findColumnIndex(headers, COL_KEYWORDS.brand),
-          motif: findColumnIndex(headers, COL_KEYWORDS.motif),
-          warna: findColumnIndex(headers, COL_KEYWORDS.warna),
-          qtyOrder: findColumnIndex(headers, COL_KEYWORDS.qtyOrder),
-          printing: findColumnIndex(headers, COL_KEYWORDS.printing),
-          fns: findColumnIndex(headers, COL_KEYWORDS.fns),
-          qa: findColumnIndex(headers, COL_KEYWORDS.qa),
-          mkt: findColumnIndex(headers, COL_KEYWORDS.mkt)
+        if (!resPrint.ok) throw new Error(`HTTP Error Printing: ${resPrint.status}`);
+        if (!resNonPrint.ok) throw new Error(`HTTP Error Non-Printing: ${resNonPrint.status}`);
+
+        const jsonPrint = await resPrint.json();
+        const jsonNonPrint = await resNonPrint.json();
+        if (jsonPrint.error) throw new Error(jsonPrint.error);
+        if (jsonNonPrint.error) throw new Error(jsonNonPrint.error);
+
+        const printRows = jsonPrint.rows || [];
+        const nonPrintRows = jsonNonPrint.rows || [];
+
+        printingRecords = mapSheetRows(jsonPrint, false);
+        nonPrintingRecords = mapSheetRows(jsonNonPrint, true);
+
+        // Buat kunci unik "namaOrder||brand" dari Non-Printing sebagai acuan
+        const nonPrintKeys = new Set(
+          nonPrintingRecords.map(r => `${r.orderName.toLowerCase().trim()}||${r.brand.toLowerCase().trim()}`)
+        );
+
+        // Total QTY Order dari Non-Printing (Kolom J = KD, Kolom K = PCS)
+        nonPrintingOrderTotal = {
+          KD: nonPrintingRecords.reduce((acc, r) => acc + r.orderKD, 0),
+          PCS: nonPrintingRecords.reduce((acc, r) => acc + r.orderPCS, 0)
         };
 
-        rawRecords = rows.map(r => ({
-          orderName: idx.orderName >= 0 ? String(r[idx.orderName] || "").trim() : "-",
-          brand: idx.brand >= 0 ? String(r[idx.brand] || "").trim() : "-",
-          motif: idx.motif >= 0 ? String(r[idx.motif] || "").trim() : "-",
-          warna: idx.warna >= 0 ? String(r[idx.warna] || "").trim() : "-",
-          qtyOrder: idx.qtyOrder >= 0 ? parseNumber(r[idx.qtyOrder]) : 0,
-          printing: idx.printing >= 0 ? parseNumber(r[idx.printing]) : 0,
-          fns: idx.fns >= 0 ? parseNumber(r[idx.fns]) : 0,
-          qa: idx.qa >= 0 ? parseNumber(r[idx.qa]) : 0,
-          mkt: idx.mkt >= 0 ? parseNumber(r[idx.mkt]) : 0
-        })).filter(item => item.orderName !== "" && item.orderName !== "-");
+        // Total QTY Order dari Printing (Kolom Q = KD, Kolom S = PCS)
+        // Lewati jika Nama Order & Brand sudah ada di Non-Printing (contoh: OLS)
+        printingOrderTotal = printingRecords.reduce((acc, r) => {
+          const key = `${r.orderName.toLowerCase().trim()}||${r.brand.toLowerCase().trim()}`;
+          if (!nonPrintKeys.has(key)) {
+            acc.KD += r.orderKD;
+            acc.PCS += r.orderPCS;
+          }
+          return acc;
+        }, { KD: 0, PCS: 0 });
 
-        populateOrderFilter();
-        applyFilters();
+        rawRecords = currentSheet === "Data Sumber Produksi Non-Printing"
+          ? nonPrintingRecords
+          : printingRecords;
 
-        const updatedDate = json.updatedAt ? new Date(json.updatedAt).toLocaleString("id-ID") : new Date().toLocaleString("id-ID");
+        // Hitung statistik unik gabungan dari 2 sheet
+        const uniqueMotifs = new Set([
+          ...printRows.map(r => String(r[FIXED_COL.motif] || "").trim().toLowerCase()),
+          ...nonPrintRows.map(r => String(r[FIXED_COL_NON_PRINTING.motif] || "").trim().toLowerCase())
+        ].filter(v => v !== "" && v !== "-"));
+
+        const uniqueOrderNames = new Set([
+          ...printingRecords.map(r => r.orderName.trim().toLowerCase()),
+          ...nonPrintingRecords.map(r => r.orderName.trim().toLowerCase())
+        ].filter(v => v !== "" && v !== "-"));
+
+        const uniqueBrands = new Set([
+          ...printingRecords.map(r => r.brand.trim().toLowerCase()),
+          ...nonPrintingRecords.map(r => r.brand.trim().toLowerCase())
+        ].filter(v => v !== "" && v !== "-"));
+
+        const uniqueWoms = new Set([
+          ...printingRecords.map(r => r.wom.trim().toLowerCase()),
+          ...nonPrintingRecords.map(r => r.wom.trim().toLowerCase())
+        ].filter(v => v !== "" && v !== "-"));
+
+        populateOrderMonitorDropdown();
+        renderDashboard();
+        renderOrderMonitor();
+
+        const updatedDate = jsonPrint.updatedAt
+          ? new Date(jsonPrint.updatedAt).toLocaleString("id-ID")
+          : new Date().toLocaleString("id-ID");
+
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium";
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        statusText.textContent = "Terhubung ke database";
+        document.getElementById("metaRowInfo").textContent =
+          `• ${uniqueBrands.size} Total Brand • ${uniqueWoms.size} Total WOM • ${uniqueMotifs.size} Total Motif • ${uniqueOrderNames.size} Total Nama Order`;
         document.getElementById("lastUpdated").textContent = `Diperbarui: ${updatedDate}`;
-        banner.className = "hidden";
       } catch (err) {
-        banner.className = "bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm flex items-center justify-between";
-        statusText.textContent = `Gagal memuat data: ${err.message}. Pastikan deployment Apps Script diset ke "Anyone".`;
-        spinner.classList.add("hidden");
+        badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 font-medium";
+        dot.className = "w-2 h-2 rounded-full bg-red-500";
+        statusText.textContent = `Gagal memuat data: ${err.message}`;
       }
     }
 
-    function populateOrderFilter() {
-      const select = document.getElementById("orderFilter");
-      const currentVal = select.value;
-      const uniqueOrders = [...new Set(rawRecords.map(r => r.orderName))].sort();
-      select.innerHTML = `<option value="">Semua Order</option>` + 
-        uniqueOrders.map(o => `<option value="${o}">${o}</option>`).join("");
-      select.value = currentVal;
-    }
+    // =========================================================================
+    // 4. RENDER DASHBOARD UTAMA
+    // =========================================================================
+    function renderDashboard() {
+      const data = printingRecords;
+      const sum = (field) => data.reduce((acc, row) => acc + getVal(row, field), 0);
+      const sumNP = (field) => nonPrintingRecords.reduce((acc, row) => acc + getVal(row, field), 0);
 
-    function applyFilters() {
-      const search = document.getElementById("searchInput").value.toLowerCase().trim();
-      const selectedOrder = document.getElementById("orderFilter").value;
-
-      const filtered = rawRecords.filter(r => {
-        const matchOrder = !selectedOrder || r.orderName === selectedOrder;
-        const matchSearch = !search || 
-          r.orderName.toLowerCase().includes(search) ||
-          r.brand.toLowerCase().includes(search) ||
-          r.motif.toLowerCase().includes(search) ||
-          r.warna.toLowerCase().includes(search);
-        return matchOrder && matchSearch;
-      });
-
-      updateKPIs(filtered);
-      updateCharts(filtered);
-      updateTable(filtered);
-    }
-
-    function resetFilters() {
-      document.getElementById("searchInput").value = "";
-      document.getElementById("orderFilter").value = "";
-      applyFilters();
-    }
-
-    function updateKPIs(data) {
-      const sum = (key) => data.reduce((acc, row) => acc + row[key], 0);
-      const totalOrder = sum("qtyOrder");
+      // QTY Total Order = Printing (Q/S, tanpa duplikat) + Non-Printing (J/K)
+      const totalOrder = currentUnit === "PCS"
+        ? printingOrderTotal.PCS + nonPrintingOrderTotal.PCS
+        : printingOrderTotal.KD + nonPrintingOrderTotal.KD;
       const totalPrinting = sum("printing");
-      const totalFns = sum("fns");
-      const totalQa = sum("qa");
-      const totalMkt = sum("mkt");
+      const totalFns = sum("fns") + sumNP("fns");
+      const totalQa = sum("qa") + sumNP("qa");
+      const totalGas = sum("gas") + sumNP("gas");
+      const totalMkt = sum("mkt") + sumNP("mkt");
+      const totalGasMkt = totalGas + totalMkt;
 
       const pct = (val) => totalOrder > 0 ? ((val / totalOrder) * 100).toFixed(1) + "%" : "0%";
+      const unitSpan = `<span class="text-xs font-medium text-slate-400">${currentUnit}</span>`;
 
-      document.getElementById("kpiOrder").innerHTML = `${formatKD(totalOrder)} <span class="text-xs font-normal text-slate-500">${currentUnit}</span>`;
-      document.getElementById("kpiRowCount").textContent = `${data.length} baris motif`;
-      document.getElementById("kpiPrinting").innerHTML = `${formatKD(totalPrinting)} <span class="text-xs font-normal text-slate-500">${currentUnit}</span>`;
+      document.getElementById("kpiOrder").innerHTML = `${formatNum(totalOrder)} ${unitSpan}`;
+      document.getElementById("kpiRowCount").textContent = `Printing + Non-Printing`;
+      document.getElementById("kpiPrinting").innerHTML = `${formatNum(totalPrinting)} ${unitSpan}`;
       document.getElementById("kpiPctPrinting").textContent = `${pct(totalPrinting)} dari Order`;
-      document.getElementById("kpiFns").innerHTML = `${formatKD(totalFns)} <span class="text-xs font-normal text-slate-500">${currentUnit}</span>`;
+      document.getElementById("kpiFns").innerHTML = `${formatNum(totalFns)} ${unitSpan}`;
       document.getElementById("kpiPctFns").textContent = `${pct(totalFns)} dari Order`;
-      document.getElementById("kpiQa").innerHTML = `${formatKD(totalQa)} <span class="text-xs font-normal text-slate-500">${currentUnit}</span>`;
+      document.getElementById("kpiQa").innerHTML = `${formatNum(totalQa)} ${unitSpan}`;
       document.getElementById("kpiPctQa").textContent = `${pct(totalQa)} dari Order`;
-      document.getElementById("kpiMkt").innerHTML = `${formatKD(totalMkt)} <span class="text-xs font-normal text-slate-500">${currentUnit}</span>`;
+      document.getElementById("kpiGas").innerHTML = `${formatNum(totalGas)} ${unitSpan}`;
+      document.getElementById("kpiPctGas").textContent = `${pct(totalGas)} dari Order`;
+      document.getElementById("kpiMkt").innerHTML = `${formatNum(totalMkt)} ${unitSpan}`;
       document.getElementById("kpiPctMkt").textContent = `${pct(totalMkt)} tercapai`;
-    }
+      document.getElementById("kpiGasMkt").innerHTML = `${formatNum(totalGasMkt)} ${unitSpan}`;
+      document.getElementById("kpiPctGasMkt").textContent = `${pct(totalGasMkt)} dari Order`;
 
-    function updateCharts(data) {
-      const mult = getUnitMultiplier();
-      // Kelompokkan per Nama Order untuk grafik batang (ambil 8 order terbesar)
+      // Chart 1: Top 8 Orders
       const grouped = {};
       data.forEach(r => {
         if (!grouped[r.orderName]) {
-          grouped[r.orderName] = { qtyOrder: 0, printing: 0, mkt: 0 };
+          grouped[r.orderName] = { order: 0, printing: 0, mkt: 0 };
         }
-        grouped[r.orderName].qtyOrder += r.qtyOrder;
-        grouped[r.orderName].printing += r.printing;
-        grouped[r.orderName].mkt += r.mkt;
+        grouped[r.orderName].order += getVal(r, "order");
+        grouped[r.orderName].printing += getVal(r, "printing");
+        grouped[r.orderName].mkt += getVal(r, "mkt");
       });
 
       const topOrders = Object.entries(grouped)
-        .sort((a, b) => b[1].qtyOrder - a[1].qtyOrder)
+        .sort((a, b) => b[1].order - a[1].order)
         .slice(0, 8);
 
       const labels = topOrders.map(x => x[0].length > 16 ? x[0].slice(0, 16) + "…" : x[0]);
-      const orderVals = topOrders.map(x => x[1].qtyOrder * mult);
-      const printVals = topOrders.map(x => x[1].printing * mult);
-      const mktVals = topOrders.map(x => x[1].mkt * mult);
 
       if (stageChartInstance) stageChartInstance.destroy();
       stageChartInstance = new Chart(document.getElementById("stageChart"), {
         type: "bar",
         data: {
-          labels: labels,
+          labels,
           datasets: [
-            { label: "Order", data: orderVals, backgroundColor: "#cbd5e1", borderRadius: 4 },
-            { label: "Printing", data: printVals, backgroundColor: "#4f46e5", borderRadius: 4 },
-            { label: "Kirim MKT", data: mktVals, backgroundColor: "#10b981", borderRadius: 4 }
+            { label: "Order", data: topOrders.map(x => x[1].order), backgroundColor: "#cbd5e1", borderRadius: 4 },
+            { label: "Printing", data: topOrders.map(x => x[1].printing), backgroundColor: "#2563eb", borderRadius: 4 },
+            { label: "Kirim MKT", data: topOrders.map(x => x[1].mkt), backgroundColor: "#10b981", borderRadius: 4 }
           ]
         },
         options: {
@@ -400,17 +736,16 @@
         }
       });
 
-      // Grafik ringkasan alur proses (horizontal bar)
-      const sum = (key) => data.reduce((acc, row) => acc + row[key], 0);
+      // Chart 2: Ringkasan Alur Proses
       if (funnelChartInstance) funnelChartInstance.destroy();
       funnelChartInstance = new Chart(document.getElementById("funnelChart"), {
         type: "bar",
         data: {
-          labels: ["Order", "Printing", "TF FNS", "TF QA", "Kirim MKT"],
+          labels: ["Order", "Printing", "TF FNS", "TF QA", "Kirim GAS", "Kirim MKT"],
           datasets: [{
             label: `Volume (${currentUnit})`,
-            data: [sum("qtyOrder") * mult, sum("printing") * mult, sum("fns") * mult, sum("qa") * mult, sum("mkt") * mult],
-            backgroundColor: ["#94a3b8", "#4f46e5", "#3b82f6", "#f59e0b", "#10b981"],
+            data: [totalOrder, totalPrinting, totalFns, totalQa, totalGas, totalMkt],
+            backgroundColor: ["#64748b", "#2563eb", "#0ea5e9", "#f59e0b", "#8b5cf6", "#10b981"],
             borderRadius: 6
           }]
         },
@@ -422,34 +757,116 @@
           scales: { x: { beginAtZero: true } }
         }
       });
+
+      renderTableRows(rawRecords, "tableBody", "tableInfo", 100);
     }
 
-    function updateTable(data) {
-      const tbody = document.getElementById("tableBody");
-      const limit = 100; // Batasi tampilan awal agar tetap ringan
+    // =========================================================================
+    // 5. RENDER MONITORING PER NAMA ORDER
+    // =========================================================================
+    function populateOrderMonitorDropdown() {
+      const select = document.getElementById("orderSelectMonitor");
+      const currentVal = select.value;
+      const uniqueOrders = [...new Set(rawRecords.map(r => r.orderName))].sort();
+      select.innerHTML = `<option value="">-- Semua / Pilih Nama Order --</option>` +
+        uniqueOrders.map(o => `<option value="${o}">${o}</option>`).join("");
+      select.value = currentVal;
+    }
+
+    function resetOrderMonitor() {
+      document.getElementById("orderSelectMonitor").value = "";
+      document.getElementById("motifSearchInput").value = "";
+      renderOrderMonitor();
+    }
+
+    function renderOrderMonitor() {
+      const selectedOrder = document.getElementById("orderSelectMonitor").value;
+      const search = document.getElementById("motifSearchInput").value.toLowerCase().trim();
+
+      const filtered = rawRecords.filter(r => {
+        const matchOrder = !selectedOrder || r.orderName === selectedOrder;
+        const matchSearch = !search ||
+          r.brand.toLowerCase().includes(search) ||
+          r.motif.toLowerCase().includes(search) ||
+          r.warna.toLowerCase().includes(search) ||
+          r.orderName.toLowerCase().includes(search);
+        return matchOrder && matchSearch;
+      });
+
+      const sum = (field) => filtered.reduce((acc, row) => acc + getVal(row, field), 0);
+      const totalOrder = sum("order");
+      const totalPrinting = sum("printing");
+      const totalFns = sum("fns");
+      const totalQa = sum("qa");
+      const totalGas = sum("gas");
+      const totalMkt = sum("mkt");
+      const totalGasMkt = totalGas + totalMkt;
+
+      const pct = (val) => totalOrder > 0 ? ((val / totalOrder) * 100).toFixed(1) + "%" : "0%";
+      const unitSpan = `<span class="text-xs font-medium text-slate-400">${currentUnit}</span>`;
+
+      document.getElementById("oKpiOrder").innerHTML = `${formatNum(totalOrder)} ${unitSpan}`;
+      document.getElementById("oKpiRows").textContent = `${filtered.length} baris motif`;
+      document.getElementById("oKpiPrinting").innerHTML = `${formatNum(totalPrinting)} ${unitSpan}`;
+      document.getElementById("oPctPrinting").textContent = `${pct(totalPrinting)} dari Order`;
+      document.getElementById("oKpiFns").innerHTML = `${formatNum(totalFns)} ${unitSpan}`;
+      document.getElementById("oPctFns").textContent = `${pct(totalFns)} dari Order`;
+      document.getElementById("oKpiQa").innerHTML = `${formatNum(totalQa)} ${unitSpan}`;
+      document.getElementById("oPctQa").textContent = `${pct(totalQa)} dari Order`;
+      document.getElementById("oKpiGas").innerHTML = `${formatNum(totalGas)} ${unitSpan}`;
+      document.getElementById("oPctGas").textContent = `${pct(totalGas)} dari Order`;
+      document.getElementById("oKpiMkt").innerHTML = `${formatNum(totalMkt)} ${unitSpan}`;
+      document.getElementById("oPctMkt").textContent = `${pct(totalMkt)} tercapai`;
+      document.getElementById("oKpiGasMkt").innerHTML = `${formatNum(totalGasMkt)} ${unitSpan}`;
+      document.getElementById("oPctGasMkt").textContent = `${pct(totalGasMkt)} dari Order`;
+
+      document.getElementById("orderMonitorTitle").textContent = selectedOrder
+        ? `Detail Order: ${selectedOrder}`
+        : "Detail Motif & Warna (Semua Order)";
+
+      renderTableRows(filtered, "orderTableBody", "orderTableInfo", 200);
+    }
+
+    function renderTableRows(data, tbodyId, infoId, limit) {
+      const tbody = document.getElementById(tbodyId);
       const visibleData = data.slice(0, limit);
-      document.getElementById("tableInfo").textContent = 
-        data.length > limit ? `Menampilkan ${limit} dari ${data.length} baris` : `Menampilkan ${data.length} baris`;
+      document.getElementById(infoId).textContent = data.length > limit
+        ? `Menampilkan ${limit} dari ${data.length} baris`
+        : `Menampilkan ${data.length} baris`;
 
       if (visibleData.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Tidak ada data yang cocok dengan filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Tidak ada data yang cocok.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = visibleData.map(r => {
-        const pctMkt = r.qtyOrder > 0 ? ((r.mkt / r.qtyOrder) * 100).toFixed(1) : "0.0";
-        const badgeColor = pctMkt >= 90 ? "bg-emerald-100 text-emerald-700" : pctMkt >= 50 ? "bg-amber-100 text-amber-700" : "bg-slate-100 text-slate-700";
+        const vOrder = getVal(r, "order");
+        const vPrinting = getVal(r, "printing");
+        const vFns = getVal(r, "fns");
+        const vQa = getVal(r, "qa");
+        const vGas = getVal(r, "gas");
+        const vMkt = getVal(r, "mkt");
+        const vGasMkt = vGas + vMkt;
+        const pctMkt = vOrder > 0 ? ((vMkt / vOrder) * 100).toFixed(1) : "0.0";
+        const badgeColor = pctMkt >= 90
+          ? "bg-emerald-100 text-emerald-700"
+          : pctMkt >= 50
+            ? "bg-amber-100 text-amber-700"
+            : "bg-slate-100 text-slate-700";
+
         return `
           <tr class="hover:bg-slate-50 transition">
             <td class="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">${r.orderName}</td>
             <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${r.brand}</td>
             <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${r.motif}</td>
             <td class="px-4 py-2.5 text-slate-600 whitespace-nowrap">${r.warna}</td>
-            <td class="px-4 py-2.5 text-right font-medium text-slate-900">${formatKD(r.qtyOrder)}</td>
-            <td class="px-4 py-2.5 text-right text-indigo-600">${formatKD(r.printing)}</td>
-            <td class="px-4 py-2.5 text-right text-blue-600">${formatKD(r.fns)}</td>
-            <td class="px-4 py-2.5 text-right text-amber-600">${formatKD(r.qa)}</td>
-            <td class="px-4 py-2.5 text-right text-emerald-600 font-medium">${formatKD(r.mkt)}</td>
+            <td class="px-4 py-2.5 text-right font-semibold text-slate-900 tabular-nums">${formatNum(vOrder)}</td>
+            <td class="px-4 py-2.5 text-right text-blue-600 tabular-nums">${formatNum(vPrinting)}</td>
+            <td class="px-4 py-2.5 text-right text-sky-600 tabular-nums">${formatNum(vFns)}</td>
+            <td class="px-4 py-2.5 text-right text-amber-600 tabular-nums">${formatNum(vQa)}</td>
+            <td class="px-4 py-2.5 text-right text-violet-600 tabular-nums">${formatNum(vGas)}</td>
+            <td class="px-4 py-2.5 text-right text-emerald-600 font-semibold tabular-nums">${formatNum(vMkt)}</td>
+            <td class="px-4 py-2.5 text-right text-teal-700 font-semibold tabular-nums">${formatNum(vGasMkt)}</td>
             <td class="px-4 py-2.5 text-center">
               <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${badgeColor}">${pctMkt}%</span>
             </td>
@@ -457,10 +874,6 @@
         `;
       }).join("");
     }
-
-    // Event Listeners
-    document.getElementById("searchInput").addEventListener("input", applyFilters);
-    document.getElementById("orderFilter").addEventListener("change", applyFilters);
 
     // Load pertama kali saat halaman dibuka
     fetchData();
